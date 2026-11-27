@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- "Daylight Logistics" theme ----------
+   Warm off-white canvas, white rounded cards, ink-black primary actions, signal-orange accent.
+   Every page uses zinc-* / brand-* / bg-surface, so these tokens restyle the whole app. */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-surface: #ffffff;
+  --color-on-brand: #ffffff;
+  --color-ink: #141311;
+
+  --color-zinc-50: #f3f2ee;
+  --color-zinc-100: #ecebe6;
+  --color-zinc-200: #e3e1da;
+  --color-zinc-300: #d1cec5;
+  --color-zinc-400: #a29e94;
+  --color-zinc-500: #7a766c;
+  --color-zinc-600: #5c5950;
+  --color-zinc-700: #403e38;
+  --color-zinc-800: #2a2925;
+  --color-zinc-900: #1c1b19;
+  --color-zinc-950: #0f0e0d;
+
+  --color-brand-50: #fff3ed;
+  --color-brand-100: #ffe3d5;
+  --color-brand-300: #ffa47c;
+  --color-brand-500: #ff6a2b;
+  --color-brand-600: #f0541a;
+  --color-brand-700: #c9400d;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-surface: #161513;
+  --color-ink: #f2f0ea;
+  --color-zinc-50: #0d0c0b;
+  --color-zinc-100: #1d1c19;
+  --color-zinc-200: #2a2925;
+  --color-zinc-300: #3a3833;
+  --color-zinc-400: #6d6960;
+  --color-zinc-500: #9a958b;
+  --color-zinc-600: #b6b1a7;
+  --color-zinc-700: #d2cec5;
+  --color-zinc-800: #e6e3dc;
+  --color-zinc-900: #f2f0ea;
+  --color-zinc-950: #faf9f6;
+
+  --color-brand-50: rgb(255 106 43 / .12);
+  --color-brand-100: rgb(255 106 43 / .22);
+  --color-brand-600: #ff6a2b;
+  --color-brand-700: #ff9a6c;
+
+  --color-emerald-50: rgb(16 185 129 / .12);  --color-emerald-100: rgb(16 185 129 / .2);  --color-emerald-600: #34d399; --color-emerald-700: #6ee7b7;
+  --color-amber-50: rgb(245 158 11 / .12);    --color-amber-100: rgb(245 158 11 / .2);    --color-amber-200: rgb(245 158 11 / .3); --color-amber-600: #fbbf24; --color-amber-700: #fcd34d; --color-amber-800: #fcd34d; --color-amber-900: #fde68a;
+  --color-red-50: rgb(239 68 68 / .12);       --color-red-100: rgb(239 68 68 / .2);       --color-red-200: rgb(239 68 68 / .3);   --color-red-600: #f87171; --color-red-700: #fca5a5; --color-red-800: #fca5a5;
+  --color-violet-50: rgb(139 92 246 / .14);   --color-violet-100: rgb(139 92 246 / .22);  --color-violet-600: #a78bfa; --color-violet-700: #c4b5fd;
+  --color-blue-50: rgb(59 130 246 / .14);     --color-blue-100: rgb(59 130 246 / .22);    --color-blue-600: #60a5fa; --color-blue-700: #93c5fd;
+  --color-sky-50: rgb(14 165 233 / .14);      --color-sky-100: rgb(14 165 233 / .22);     --color-sky-600: #38bdf8; --color-sky-700: #7dd3fc;
+  --color-orange-50: rgb(249 115 22 / .12);   --color-orange-100: rgb(249 115 22 / .22);  --color-orange-600: #fb923c; --color-orange-700: #fdba74;
+}
+
+/* Marketing pages always use the light palette, even when the app is in dark mode */
+.force-light {
+  color-scheme: light;
+  --color-surface: #ffffff; --color-ink: #141311;
+  --color-zinc-50: #f3f2ee; --color-zinc-100: #ecebe6; --color-zinc-200: #e3e1da; --color-zinc-300: #d1cec5; --color-zinc-400: #a29e94;
+  --color-zinc-500: #7a766c; --color-zinc-600: #5c5950; --color-zinc-700: #403e38; --color-zinc-800: #2a2925; --color-zinc-900: #1c1b19; --color-zinc-950: #0f0e0d;
+  --color-brand-50: #fff3ed; --color-brand-100: #ffe3d5; --color-brand-600: #f0541a; --color-brand-700: #c9400d;
+  --color-emerald-50: #ecfdf5; --color-emerald-600: #059669; --color-emerald-700: #047857;
+  --color-red-50: #fef2f2; --color-red-600: #dc2626; --color-red-700: #b91c1c;
+  --color-amber-50: #fffbeb; --color-amber-600: #d97706; --color-amber-700: #b45309;
+  background: var(--color-zinc-50); color: var(--color-zinc-900);
+}
+.dark .force-light .card { box-shadow: 0 1px 2px rgba(28,27,25,0.04), 0 8px 24px -12px rgba(28,27,25,0.08); }
+
+html { font-feature-settings: "ss01", "cv05"; }
+body { @apply bg-zinc-50 text-zinc-900 antialiased text-[13.5px]; }
+h1, h2, h3 { letter-spacing: -0.025em; }
+::selection { @apply bg-brand-100; }
+.dark ::-webkit-scrollbar { width: 10px; height: 10px; }
+.dark ::-webkit-scrollbar-thumb { background: #2a2925; border-radius: 8px; border: 2px solid #0d0c0b; }
+
+@layer components {
+/* Buttons — ink-black primary, orange reserved for signal */
+.btn { @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-zinc-900 px-4 py-2 text-[13px] font-semibold text-zinc-50 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-900/15 disabled:cursor-not-allowed disabled:opacity-50; }
+.btn-accent { @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-105 disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-surface px-4 py-2 text-[13px] font-semibold text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-900 disabled:opacity-50; }
+.btn-danger { @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50; }
+.dark .btn-danger { background: #dc2626; }
+.btn-sm { @apply px-3 py-1.5 text-xs; }
+.icon-btn { @apply relative grid h-9 w-9 place-items-center rounded-full border border-zinc-200 bg-surface text-zinc-600 transition hover:text-zinc-900; }
+
+/* Forms */
+.input { @apply w-full rounded-xl border border-zinc-200 bg-surface px-3.5 py-2.5 text-[13px] text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/8 disabled:bg-zinc-100; }
+.input-error { @apply border-red-600 focus:border-red-600 focus:ring-red-600/15; }
+.label { @apply mb-1.5 block text-xs font-semibold text-zinc-600; }
+
+/* Surfaces */
+.card { @apply rounded-2xl border border-zinc-200/70 bg-surface p-5 shadow-[0_1px_2px_rgba(28,27,25,0.04),0_8px_24px_-12px_rgba(28,27,25,0.08)]; }
+.dark .card { box-shadow: none; }
+.card-title { @apply text-[14px] font-bold tracking-tight text-zinc-900; }
+.muted { @apply text-zinc-500; }
+.mono { @apply font-mono text-[12.5px]; }
+.num { @apply font-bold tracking-[-0.04em] tabular-nums; }
+.eyebrow { @apply text-[10.5px] font-bold uppercase tracking-[0.1em] text-zinc-400; }
+.dot-grid { background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 18px 18px; }
+
+}
+
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@layer components { .skeleton { @apply relative overflow-hidden rounded-lg bg-zinc-100; } }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); animation: shimmer 1.4s infinite; }
+.dark .skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / .06), transparent); }
+
+@keyframes slide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.animate-in { animation: slide-in .2s ease-out; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.live-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+@keyframes dash-flow { to { stroke-dashoffset: -24; } }
+.route-live { stroke-dasharray: 6 6; animation: dash-flow 1s linear infinite; }
+
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-print, nav, header { display: none !important; }
+  main { overflow: visible !important; }
+  .card { box-shadow: none !important; border-color: #ddd !important; background: #fff !important; }
+}
+
+/* Keep Leaflet panes below modals / dropdowns */
+.leaflet-container { isolation: isolate; z-index: 0; font-family: inherit; }
+.leaflet-tooltip { border-radius: 10px; border: 0; box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 6px 10px; }
+/* Map tile styling: soften OSM colours in light mode, invert for dark mode */
+.tq-tiles-light { filter: grayscale(.85) contrast(.95) brightness(1.03); }
+.tq-tiles-dark { filter: invert(1) hue-rotate(180deg) grayscale(.9) brightness(.85) contrast(.9); }

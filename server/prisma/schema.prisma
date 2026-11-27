@@ -1,0 +1,331 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  PRODUCTION_MANAGER
+  WAREHOUSE_MANAGER
+  DISTRIBUTOR
+  QUALITY_INSPECTOR
+}
+
+enum LocationType {
+  FACTORY
+  WAREHOUSE
+  DISTRIBUTION_CENTER
+}
+
+enum BatchStatus {
+  ACTIVE
+  ON_HOLD
+  DEFECTIVE
+  RECALLED
+}
+
+enum ShipmentStatus {
+  PLANNED
+  DISPATCHED
+  IN_TRANSIT
+  DELIVERED
+  DELAYED
+  CANCELLED
+}
+
+enum MovementType {
+  CREATED
+  DISPATCHED
+  RECEIVED
+  TRANSFERRED
+  ADJUSTED
+  HOLD
+  RELEASED
+}
+
+enum InspectionResult {
+  PASSED
+  FAILED
+  NEEDS_REVIEW
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum CaseStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  CLOSED
+}
+
+enum RecallStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Company {
+  id        String   @id @default(uuid())
+  name      String
+  industry  String?
+  createdAt DateTime @default(now())
+
+  users         User[]
+  products      Product[]
+  locations     Location[]
+  batches       Batch[]
+  shipments     Shipment[]
+  defectCases   DefectCase[]
+  auditLogs     AuditLog[]
+  inspections   Inspection[]
+  movements     MovementEvent[]
+  stock         BatchStock[]
+  counters      Counter[]
+}
+
+model User {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id             String   @id @default(uuid())
+  supabaseUserId String   @unique
+  name           String
+  email          String   @unique
+  role           Role
+  isActive       Boolean  @default(true)
+  pending        Boolean  @default(false) // self-registered, waiting for admin approval
+  requestNote    String?
+  locationId     String?
+  location       Location? @relation(fields: [locationId], references: [id])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  batchesCreated Batch[]         @relation("BatchCreatedBy")
+  movements      MovementEvent[]
+  inspections    Inspection[]
+  auditLogs      AuditLog[]
+}
+
+model Product {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid())
+  name        String
+  sku         String
+  category    String
+  description String?
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  batches     Batch[]
+
+  @@unique([companyId, sku])
+}
+
+model Location {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid())
+  name      String
+  type      LocationType
+  address   String
+  contact   String?
+  latitude  Float?
+  longitude Float?
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users             User[]
+  batchesMade       Batch[]         @relation("ManufacturedAt")
+  stock             BatchStock[]
+  shipmentsOut      Shipment[]      @relation("ShipmentSource")
+  shipmentsIn       Shipment[]      @relation("ShipmentDestination")
+  movementsFrom     MovementEvent[] @relation("MoveFrom")
+  movementsTo       MovementEvent[] @relation("MoveTo")
+  recallActions     RecallAction[]
+}
+
+// Atomic counter for human-readable IDs (TRQ-BAT-2026-001)
+model Counter {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  key   String @id
+  value Int    @default(0)
+}
+
+model Batch {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id                 String      @id @default(uuid())
+  batchCode          String      // TRQ-BAT-2026-001 (unique per company)
+  productId          String
+  product            Product     @relation(fields: [productId], references: [id])
+  quantity           Int         // initial produced quantity
+  productionDate     DateTime
+  expiryDate         DateTime?
+  manufacturedAtId   String
+  manufacturedAt     Location    @relation("ManufacturedAt", fields: [manufacturedAtId], references: [id])
+  status             BatchStatus @default(ACTIVE)
+  notes              String?
+  createdById        String
+  createdBy          User        @relation("BatchCreatedBy", fields: [createdById], references: [id])
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  stock          BatchStock[]
+  shipmentItems  ShipmentItem[]
+  movements      MovementEvent[]
+  inspections    Inspection[]
+  defectCases    DefectCase[]
+
+  @@unique([companyId, batchCode])
+  @@index([status])
+  @@index([productId])
+}
+
+// How much of a batch is currently at each location
+model BatchStock {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid())
+  batchId    String
+  batch      Batch    @relation(fields: [batchId], references: [id])
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id])
+  quantity   Int      @default(0) // CHECK >= 0 added in migration SQL
+  updatedAt  DateTime @updatedAt
+
+  @@unique([batchId, locationId])
+}
+
+model Shipment {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id               String         @id @default(uuid())
+  shipmentCode     String         // TRQ-SHP-2026-001 (unique per company)
+  sourceId         String
+  source           Location       @relation("ShipmentSource", fields: [sourceId], references: [id])
+  destinationId    String
+  destination      Location       @relation("ShipmentDestination", fields: [destinationId], references: [id])
+  status           ShipmentStatus @default(PLANNED)
+  carrier          String?
+  reference        String?
+  dispatchDate     DateTime?
+  expectedDelivery DateTime?
+  deliveredAt      DateTime?
+  discrepancyNote  String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  items            ShipmentItem[]
+  movements        MovementEvent[]
+
+  @@unique([companyId, shipmentCode])
+  @@index([status])
+}
+
+model ShipmentItem {
+  id         String   @id @default(uuid())
+  shipmentId String
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  batchId    String
+  batch      Batch    @relation(fields: [batchId], references: [id])
+  quantity   Int
+  receivedQuantity Int? // set on receipt; less than quantity = shortage/damage in transit
+
+  @@unique([shipmentId, batchId])
+}
+
+model MovementEvent {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id             String       @id @default(uuid())
+  batchId        String
+  batch          Batch        @relation(fields: [batchId], references: [id])
+  eventType      MovementType
+  fromLocationId String?
+  fromLocation   Location?    @relation("MoveFrom", fields: [fromLocationId], references: [id])
+  toLocationId   String?
+  toLocation     Location?    @relation("MoveTo", fields: [toLocationId], references: [id])
+  quantity       Int
+  shipmentId     String?
+  shipment       Shipment?    @relation(fields: [shipmentId], references: [id])
+  note           String?
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  timestamp      DateTime     @default(now())
+
+  @@index([batchId, timestamp])
+}
+
+model Inspection {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id            String           @id @default(uuid())
+  batchId       String
+  batch         Batch            @relation(fields: [batchId], references: [id])
+  inspectorId   String
+  inspector     User             @relation(fields: [inspectorId], references: [id])
+  result        InspectionResult
+  checklist     Json?
+  notes         String?
+  attachmentUrl String?
+  inspectedAt   DateTime         @default(now())
+}
+
+model DefectCase {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id          String         @id @default(uuid())
+  caseCode    String
+  batchId     String
+  batch       Batch          @relation(fields: [batchId], references: [id])
+  defectType  String
+  severity    Severity
+  description String
+  status      CaseStatus     @default(OPEN)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  actions     RecallAction[]
+
+  @@unique([companyId, caseCode])
+}
+
+model RecallAction {
+  id           String       @id @default(uuid())
+  defectCaseId String
+  defectCase   DefectCase   @relation(fields: [defectCaseId], references: [id])
+  locationId   String
+  location     Location     @relation(fields: [locationId], references: [id])
+  actionType   String       // HOLD or RECALL
+  quantity     Int
+  status       RecallStatus @default(PENDING)
+  note         String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model AuditLog {
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String   // CREATE / UPDATE / DELETE / STATUS_CHANGE ...
+  entityType String
+  entityId   String
+  details    Json?
+  timestamp  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([timestamp])
+}
