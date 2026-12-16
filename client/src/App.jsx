@@ -29,6 +29,7 @@ import AuthCallback from './pages/AuthCallback';
 import Onboarding from './pages/Onboarding';
 import PublicTrace from './pages/PublicTrace';
 import Analytics from './pages/Analytics';
+import Privacy from './pages/Privacy';
 import WakeBanner from './components/WakeBanner';
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/p/:id" element={<PublicTrace />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/home" element={<Landing />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
