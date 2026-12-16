@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import JsBarcode from 'jsbarcode';
 import { Printer, ArrowLeft } from 'lucide-react';
 import { useApi } from '@/lib/api';
+import QrCode, { publicBatchUrl } from '@/components/QrCode';
 import { PageLoader, fmtDate, fmtNum } from '@/components/ui';
 
-// Printable batch label (Code-128 barcode of the Batch ID) — scannable by any USB barcode scanner into the search box
+// Printable batch label (Code-128 barcode of the Batch ID + QR code to the public product page) — scannable by any USB barcode scanner into the search box
 export default function BatchLabel() {
   const { id } = useParams();
   const { data: b, loading } = useApi(`/batches/${id}`);
@@ -31,11 +32,14 @@ export default function BatchLabel() {
           </div>
           <div className="rounded border-2 border-black px-2 py-1 text-[10px] font-bold uppercase">{b.status.replace('_', ' ')}</div>
         </div>
-        <div className="my-4 flex justify-center"><svg ref={svg} /></div>
+        <div className="my-4 flex items-center justify-between gap-4">
+          <svg ref={svg} />
+          <div className="text-center"><QrCode value={publicBatchUrl(b.id)} size={96} /><div className="mt-1 text-[9px] font-semibold uppercase">Scan for product info</div></div>
+        </div>
         <table className="w-full text-[12px]">
           <tbody>{rows.map(([k, v]) => <tr key={k} className="border-t border-black/20"><td className="py-1.5 pr-3 font-semibold">{k}</td><td className="py-1.5">{v}</td></tr>)}</tbody>
         </table>
-        <div className="mt-3 border-t-2 border-black pt-2 text-center text-[10px]">Scan or search this Batch ID in TraceIQ to view its full recorded history</div>
+        <div className="mt-3 border-t-2 border-black pt-2 text-center text-[10px]">Scan the QR with any phone camera to see where this product came from</div>
       </div>
     </div>
   );

@@ -15,9 +15,12 @@ import reportRoutes from './routes/reports.js';
 import auditRoutes from './routes/audit.js';
 import searchRoutes from './routes/search.js';
 import notificationRoutes from './routes/notifications.js';
+import publicRoutes from './routes/public.js';
+import analyticsRoutes from './routes/analytics.js';
 import { errorHandler } from './middleware/error.js';
 
 const app = express();
+app.set('trust proxy', 1); // real visitor IP behind Render's proxy (rate limits)
 app.use(cors({ origin: (process.env.CLIENT_URL || '').split(',').map((s) => s.trim()).filter(Boolean) }));
 app.use(express.json({ limit: '8mb' })); // allows inspection attachments
 
@@ -36,6 +39,8 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 app.use(errorHandler);
 

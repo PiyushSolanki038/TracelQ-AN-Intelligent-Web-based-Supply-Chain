@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { audit } from '../utils/audit.js';
+import { notify } from '../utils/mail.js';
 import { nextCode } from '../utils/codes.js';
 import { httpError } from '../middleware/error.js';
 
@@ -75,6 +76,11 @@ r.post('/', canManage, async (req, res, next) => {
       await audit(tx, { userId: req.user.id, action: 'CREATE', entityType: 'DefectCase', entityId: dc.id, details: { caseCode, batch: batch.batchCode, severity: data.severity } });
       return dc;
     });
+    notify(req.user.companyId, ['QUALITY_INSPECTOR', 'PRODUCTION_MANAGER'], {
+      subject: `🚨 New defect case ${c.caseCode} (${c.severity.toLowerCase()})`, title: `Defect case ${c.caseCode} opened`,
+      intro: 'A batch was marked defective. Check where it went and start hold or recall actions.',
+      rows: [['Type', c.defectType], ['Severity', c.severity], ['Details', c.description]], path: `/defects/${c.id}`, label: 'Open defect case',
+    });
     res.status(201).json(c);
   } catch (e) { next(e); }
 });
@@ -106,6 +112,11 @@ r.post('/:id/actions', canManage, async (req, res, next) => {
       if (data.actionType === 'RECALL') await tx.batch.update({ where: { id: d.batchId }, data: { status: 'RECALLED' } });
       await audit(tx, { userId: req.user.id, action: 'CREATE', entityType: 'RecallAction', entityId: action.id, details: data });
       return action;
+    });
+    if (a.actionType === 'RECALL') notify(req.user.companyId, ['WAREHOUSE_MANAGER', 'DISTRIBUTOR', 'QUALITY_INSPECTOR'], {
+      subject: '🚨 Recall started', title: 'A recall action was started',
+      intro: 'Stop selling or shipping the affected units and follow the recall steps.',
+      rows: [['Quantity', String(a.quantity)], ['Note', a.note || '—']], path: `/defects/${req.params.id}`, label: 'Open recall',
     });
     res.status(201).json(a);
   } catch (e) { next(e); }

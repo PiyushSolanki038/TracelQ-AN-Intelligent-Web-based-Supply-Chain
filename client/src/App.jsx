@@ -25,11 +25,21 @@ import Landing from './pages/Landing';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import AuthCallback from './pages/AuthCallback';
+import Onboarding from './pages/Onboarding';
+import PublicTrace from './pages/PublicTrace';
+import Analytics from './pages/Analytics';
+import WakeBanner from './components/WakeBanner';
 
 export default function App() {
   return (
+    <>
+    <WakeBanner />
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/onboarding" element={<Onboarding />} />
+      <Route path="/p/:id" element={<PublicTrace />} />
       <Route path="/home" element={<Landing />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -50,11 +60,13 @@ export default function App() {
         <Route path="/defects" element={<Defects />} />
         <Route path="/defects/:id" element={<DefectDetails />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/analytics" element={<Analytics />} />
         <Route path="/users" element={<ProtectedRoute roles={['ADMIN']}><Users /></ProtectedRoute>} />
         <Route path="/audit" element={<ProtectedRoute roles={['ADMIN']}><AuditLogs /></ProtectedRoute>} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   );
 }

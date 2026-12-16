@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Boxes, Truck, ClipboardCheck, ShieldAlert, Download, Eye } from 'lucide-react';
-import { api, downloadCsv, errMsg } from '@/lib/api';
+import { api, downloadCsv, downloadXlsx, errMsg } from '@/lib/api';
 import { PageHeader, Spinner, EmptyState, useToast } from '@/components/ui';
 
 const REPORTS = [
@@ -18,6 +18,16 @@ export default function Reports() {
   async function show(type) {
     setBusy(`p-${type}`);
     try { const { data } = await api.get(`/reports/${type}`); setPreview({ type, rows: data }); } catch (e) { toast(errMsg(e), 'error'); }
+    setBusy('');
+  }
+  async function excel(type) {
+    setBusy(`x-${type}`);
+    try { const { data } = await api.get(`/reports/${type}`); await downloadXlsx(data, type); toast('Excel file downloaded'); } catch (e) { toast(errMsg(e), 'error'); }
+    setBusy('');
+  }
+  async function pdf(type) {
+    setBusy(`f-${type}`);
+    try { const { data } = await api.get(`/reports/${type}`); setPreview({ type, rows: data }); setTimeout(() => window.print(), 300); } catch (e) { toast(errMsg(e), 'error'); }
     setBusy('');
   }
   async function download(type) {
@@ -39,6 +49,8 @@ export default function Reports() {
               <div className="mt-4 flex gap-2">
                 <button className="btn-ghost btn-sm" onClick={() => show(r.type)}>{busy === `p-${r.type}` ? <Spinner size={13} /> : <Eye size={13} />}Preview</button>
                 <button className="btn btn-sm" onClick={() => download(r.type)}>{busy === `d-${r.type}` ? <Spinner size={13} /> : <Download size={13} />}Export CSV</button>
+                <button className="btn-ghost btn-sm" onClick={() => excel(r.type)}>{busy === `x-${r.type}` ? <Spinner size={13} /> : <Download size={13} />}Excel</button>
+                <button className="btn-ghost btn-sm" onClick={() => pdf(r.type)}>{busy === `f-${r.type}` ? <Spinner size={13} /> : <Download size={13} />}PDF</button>
               </div>
             </div>
           </div>

@@ -23,6 +23,8 @@ export default function Users() {
   const [form, setForm] = useState(empty);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState('invite'); // invite by email, or create with a password
+  const [inviteLink, setInviteLink] = useState('');
   const { data, loading, reload } = useApi('/users');
   const { data: locations } = useApi(open ? '/locations' : null);
   const { data: locs } = useApi('/locations');
@@ -30,7 +32,17 @@ export default function Users() {
 
   async function save(e) {
     e.preventDefault(); setBusy(true); setError('');
-    try { await api.post('/users', { ...form, locationId: form.locationId || undefined }); toast('User created'); setOpen(false); setForm(empty); reload(); }
+    try {
+      if (mode === 'invite') {
+        const { password, ...rest } = form; // eslint-disable-line no-unused-vars
+        const { data: r } = await api.post('/users/invite', { ...rest, locationId: form.locationId || undefined });
+        if (r.emailed) { toast(`Invite emailed to ${form.email}`); setOpen(false); }
+        else setInviteLink(r.inviteLink); // email not set up: show the link to share by hand
+      } else {
+        await api.post('/users', { ...form, locationId: form.locationId || undefined }); toast('User created'); setOpen(false);
+      }
+      setForm(empty); reload();
+    }
     catch (err) { setError(errMsg(err)); }
     setBusy(false);
   }
@@ -53,7 +65,7 @@ export default function Users() {
   return (
     <div>
       <PageHeader title="Users & Roles" description={`Add your employees and choose what each person can do in ${me?.company?.name || "your company"}.`}
-        action={<button className="btn" onClick={() => { setError(''); setOpen(true); }}><Plus size={15} />Add employee</button>} />
+        action={<button className="btn" onClick={() => { setError(''); setInviteLink(''); setOpen(true); }}><Plus size={15} />Add employee</button>} />
       {pending.length > 0 && (
         <div className="mb-6 rounded-3xl bg-brand-50 p-1.5">
           <div className="flex items-center gap-2 px-4 py-3 text-[13px] font-bold text-brand-700"><Clock size={15} />{pending.length} access request{pending.length > 1 ? 's' : ''} waiting for approval</div>
@@ -105,14 +117,29 @@ export default function Users() {
         )}
       </Modal>
 
-      <Modal open={open} title="Add employee" description="They sign in with this email and temporary password. Share it with them securely." onClose={() => setOpen(false)}>
+      <Modal open={open} title="Add employee" description={mode === 'invite' ? 'We email them an invite link. They choose their own password, or sign in with Google using this email.' : 'They sign in with this email and temporary password. Share it with them securely.'} onClose={() => setOpen(false)}>
+        {inviteLink ? (
+          <div className="space-y-3">
+            <p className="text-[13px] text-zinc-600">Invite created. Email is not set up on the server yet, so share this one-time link with them yourself (WhatsApp, email…):</p>
+            <textarea readOnly className="input h-24 font-mono text-[11px]" value={inviteLink} onFocus={(e) => e.target.select()} />
+            <div className="flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(inviteLink).then(() => toast('Link copied'))}>Copy link</button>
+              <button className="btn" onClick={() => setOpen(false)}>Done</button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={save} className="space-y-4">
           <FormError error={error} />
+          <div className="flex rounded-lg border border-zinc-200 p-1 text-[13px] font-semibold">
+            {[['invite', 'Send email invite'], ['password', 'Set a password']].map(([v, l]) => (
+              <button key={v} type="button" onClick={() => setMode(v)} className={`flex-1 rounded-md py-1.5 transition ${mode === v ? 'bg-zinc-900 text-white' : 'text-zinc-500 hover:text-zinc-900'}`}>{l}</button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Full name"><input className="input" required value={form.name} onChange={set('name')} /></Field>
             <Field label="Email"><input className="input" type="email" required value={form.email} onChange={set('email')} /></Field>
           </div>
-          <Field label="Temporary password" hint="At least 8 characters"><input className="input" type="password" minLength={8} required value={form.password} onChange={set('password')} /></Field>
+          {mode === 'password' && <Field label="Temporary password" hint="At least 8 characters"><input className="input" type="password" minLength={8} required value={form.password} onChange={set('password')} /></Field>}
           <Field group label="Role">
             <div className="space-y-1.5">
               {ROLES.map(([r, d]) => (
@@ -126,8 +153,9 @@ export default function Users() {
           <Field label="Assigned location" hint="Warehouse managers and distributors only see shipments and stock for this location">
             <select className="input" value={form.locationId} onChange={set('locationId')}><option value="">None</option>{(locations || []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
           </Field>
-          <ModalFooter onCancel={() => setOpen(false)} busy={busy} submitLabel="Create user" />
+          <ModalFooter onCancel={() => setOpen(false)} busy={busy} submitLabel={mode === 'invite' ? 'Send invite' : 'Create user'} />
         </form>
+        )}
       </Modal>
     </div>
   );

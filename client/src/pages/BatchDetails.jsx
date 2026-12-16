@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ClipboardCheck, ShieldAlert, PauseCircle, PlayCircle, ScanSearch, MapPin, Printer, PackageX } from 'lucide-react';
+import { ClipboardCheck, ShieldAlert, PauseCircle, PlayCircle, ScanSearch, MapPin, Printer, PackageX, QrCode as QrCodeIcon } from 'lucide-react';
 import { api, useApi } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { PageHeader, Badge, KV, Tabs, DataTable, PageLoader, EmptyState, CodeLink, Modal, ModalFooter, Field, FormError, fmtDate, fmtDateTime, fmtNum, useToast } from '@/components/ui';
@@ -37,7 +37,8 @@ export default function BatchDetails() {
         description={`${b.product.name} · manufactured at ${b.manufacturedAt.name} on ${fmtDate(b.productionDate)}`}
         action={<>
           <Link to={`/trace?code=${b.batchCode}`} className="btn-ghost"><ScanSearch size={14} />Trace</Link>
-          <Link to={`/batches/${b.id}/label`} className="btn-ghost"><Printer size={14} />Label</Link>
+          <Link to={`/batches/${b.id}/label`} className="btn-ghost"><Printer size={14} />Label & QR</Link>
+          <a href={`/p/${b.id}`} target="_blank" rel="noreferrer" className="btn-ghost"><QrCodeIcon size={14} />Public page</a>
           {b.status === 'ACTIVE' && hasRole('ADMIN', 'QUALITY_INSPECTOR', 'WAREHOUSE_MANAGER') && <button className="btn-ghost" onClick={() => setModal('hold')}><PauseCircle size={14} />Hold</button>}
           {b.status === 'ON_HOLD' && isQI && <button className="btn-ghost" onClick={() => setModal('release')}><PlayCircle size={14} />Release hold</button>}
           {isQI && <button className="btn-ghost" onClick={() => setModal('defect')}><ShieldAlert size={14} />Open defect</button>}

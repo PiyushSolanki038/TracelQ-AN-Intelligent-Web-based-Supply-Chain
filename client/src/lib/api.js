@@ -4,6 +4,17 @@ import { supabase } from './supabase';
 
 export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL });
 
+// Tell the UI when the (free, sleeping) server is slow to answer
+let pending = 0; let slowTimer = null;
+const setSlow = (v) => window.dispatchEvent(new CustomEvent('api-slow', { detail: v }));
+const done = () => { pending = Math.max(0, pending - 1); if (!pending) { clearTimeout(slowTimer); slowTimer = null; setSlow(false); } };
+api.interceptors.request.use((config) => {
+  pending++;
+  if (!slowTimer) slowTimer = setTimeout(() => setSlow(true), 4000);
+  return config;
+});
+api.interceptors.response.use((r) => { done(); return r; }, (e) => { done(); return Promise.reject(e); });
+
 api.interceptors.request.use(async (config) => {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
@@ -40,4 +51,13 @@ export async function downloadCsv(type) {
   const a = document.createElement('a');
   a.href = url; a.download = `traceiq-${type}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
   URL.revokeObjectURL(url);
+}
+
+// Excel export of any rows (array of objects)
+export async function downloadXlsx(rows, name) {
+  const XLSX = await import('xlsx');
+  const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No data' }]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 30));
+  XLSX.writeFile(wb, `traceiq-${name}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }

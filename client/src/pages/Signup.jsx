@@ -4,6 +4,7 @@ import { Loader2, Eye, EyeOff, Building2, ShieldCheck, Users, MapPin, ArrowLeft,
 import { api, errMsg } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { FormError } from '@/components/ui';
+import GoogleButton from '@/components/GoogleButton';
 import AuthLayout, { AuthHeading, TextField } from '@/components/AuthLayout';
 
 const INDUSTRIES = ['Food & FMCG', 'Pharmaceuticals', 'Electronics', 'Automotive parts', 'Textiles & apparel', 'Chemicals', 'Other'];
@@ -104,6 +105,8 @@ export default function Signup() {
       {step === 1 ? (
         <form onSubmit={next} className="animate-in">
           <AuthHeading title="Register your company" sub="This creates your private workspace. You can add sites and employees next." />
+          <GoogleButton label="Sign up with Google" onError={setError} />
+          <FormError error={error} />
           <div className="space-y-4">
             <TextField label="Company name" icon={Building2} required minLength={2} autoFocus value={form.companyName} onChange={set('companyName')} placeholder="Acme Foods Pvt. Ltd." />
             <label className="block"><span className="mb-1.5 block text-[12.5px] font-semibold text-zinc-700">Industry</span>

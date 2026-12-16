@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ChevronRight, Inbox, CheckCircle2, AlertCircle, Loader2, ChevronLeft, ArrowUpRight } from 'lucide-react';
 
@@ -165,6 +165,12 @@ export function DataTable({ columns, rows, onRowClick, loading, empty, pageSize 
 
 /* ---------- Modal ---------- */
 export function Modal({ open, title, description, onClose, children, width = 'max-w-lg' }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-4 pt-[10vh] backdrop-blur-sm" onMouseDown={onClose}>

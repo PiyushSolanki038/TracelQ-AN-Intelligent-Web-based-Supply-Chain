@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin } from '../config/supabase.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { audit } from '../utils/audit.js';
+import { notify } from '../utils/mail.js';
 import { httpError } from '../middleware/error.js';
 
 const r = Router();
@@ -62,6 +63,11 @@ r.post('/', canInspect, async (req, res, next) => {
       }
       await audit(tx, { userId: req.user.id, action: 'CREATE', entityType: 'Inspection', entityId: i.id, details: { batch: batch.batchCode, result: data.result } });
       return i;
+    });
+    if (data.result === 'FAILED') notify(req.user.companyId, ['QUALITY_INSPECTOR', 'PRODUCTION_MANAGER'], {
+      subject: `⚠️ Inspection failed: ${batch.batchCode}`, title: `Batch ${batch.batchCode} failed inspection`,
+      intro: 'The batch was put on hold automatically and cannot be shipped until it is released.',
+      rows: [['Batch', batch.batchCode], ['Inspector', req.user.name], ['Notes', data.notes || '—']], path: `/batches/${batch.id}`, label: 'Open batch',
     });
     res.status(201).json(insp);
   } catch (e) { next(e); }

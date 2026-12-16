@@ -28,14 +28,8 @@ npm run db:demo                          # ⚠️ wipes operational data, loads 
 cd ../client && npm install              # adds jsbarcode
 ```
 
-## Demo logins (after `npm run db:demo`)
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@traceiq.com | Admin@12345 |
-| Production Manager | production@traceiq.com | Demo@12345 |
-| Warehouse Manager (Warehouse A only) | warehouse@traceiq.com | Demo@12345 |
-| Distributor (Mumbai DC only) | distributor@traceiq.com | Demo@12345 |
-| Quality Inspector | quality@traceiq.com | Demo@12345 |
+## Demo logins
+Demo accounts are created by `npm run db:demo` (see `server/prisma/seed-demo.js`). Passwords are not listed here because this repository is public — ask the project team.
 
 ## Review demo flow
 1. Sign in as admin → Control tower dashboard (KPIs, alerts bell, Ctrl+K)
@@ -52,8 +46,12 @@ cd ../client && npm install              # adds jsbarcode
 - The Administrator adds employees under **More → Users & roles → Add employee**.
 - Every API request is automatically limited to the signed-in user's company (Prisma extension in `server/src/config/prisma.js`).
 
-### Test company created during browser testing
-| Company | Role | Email | Password |
-|---|---|---|---|
-| Shree Ganesh Dairy | Administrator | admin@ganeshdairy.test | Ganesh@2026 |
-| Shree Ganesh Dairy | Warehouse Manager | ramesh@ganeshdairy.test | Ramesh@2026 |
+
+## New features
+- **Google sign-up / sign-in** — Supabase Google provider. New Google users set up their company at `/onboarding`; invited users are linked automatically by email.
+- **Invite by email** — Users & roles → Add employee → *Send email invite*.
+- **Email alerts** (via [Resend](https://resend.com)) — failed inspection, new defect case, recall started, shipment delayed / arrived short, welcome and invite emails. Set `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL` on the server. Without them, emails are skipped (the app still works).
+- **QR codes** — every batch label has a QR code that opens a public product page (`/p/<batch id>`) showing origin, journey, checks and recall status. No login needed.
+- **Analytics** — `/analytics`: delivery time, on-time rate, QC pass rate, recall rate, weekly trend, problem rate per site and product, plain-language insights, PDF/Excel export and "email summary".
+- **Exports** — every report as CSV, Excel or PDF.
+- **Wake-up notice** — shows a banner when the free server is waking up.

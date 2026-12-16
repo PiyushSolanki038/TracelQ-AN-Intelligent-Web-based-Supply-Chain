@@ -16,6 +16,8 @@ export function AuthProvider({ children }) {
       return null;
     } catch (e) {
       setUser(null);
+      // Signed in (e.g. with Google) but no TraceIQ workspace yet → onboarding
+      if (e.response?.data?.code === 'NOT_REGISTERED') return 'NOT_REGISTERED';
       return errMsg(e);
     } finally { setLoading(false); }
   }
@@ -24,7 +26,9 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return setLoading(false);
       const problem = await loadProfile();
-      if (problem && !window.location.pathname.startsWith('/reset-password')) await supabase.auth.signOut();
+      const path = window.location.pathname;
+      if (problem === 'NOT_REGISTERED') { if (!path.startsWith('/onboarding') && !path.startsWith('/auth/callback') && !path.startsWith('/reset-password')) window.location.replace('/onboarding'); return; }
+      if (problem && !path.startsWith('/reset-password')) await supabase.auth.signOut();
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => { if (!session) setUser(null); });
     return () => sub.subscription.unsubscribe();
@@ -34,12 +38,18 @@ export function AuthProvider({ children }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Incorrect email or password.' : error.message);
     const problem = await loadProfile();
+    if (problem === 'NOT_REGISTERED') { window.location.assign('/onboarding'); return; }
     if (problem) { await supabase.auth.signOut(); throw new Error(problem); }
+  }
+  // Google sign-in / sign-up. Comes back to /auth/callback.
+  async function loginWithGoogle() {
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/auth/callback` } });
+    if (error) throw new Error(error.message.includes('not enabled') ? 'Google sign-in is not switched on yet.' : error.message);
   }
   async function logout() { await supabase.auth.signOut(); setUser(null); }
   const hasRole = (...roles) => user && roles.includes(user.role);
 
-  return <AuthContext.Provider value={{ user, loading, login, logout, hasRole, reload: loadProfile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, logout, hasRole, reload: loadProfile }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

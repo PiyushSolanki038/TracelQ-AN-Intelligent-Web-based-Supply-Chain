@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Loader2, Mail, Lock, Eye, EyeOff, ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { FormError } from '@/components/ui';
+import GoogleButton from '@/components/GoogleButton';
 import AuthLayout, { AuthHeading, TextField, Barcode } from '@/components/AuthLayout';
 
 const STOPS = [
@@ -70,9 +71,10 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout aside={<LoginAside />} footer="Employees sign in with the account their admin created.">
+    <AuthLayout aside={<LoginAside />} footer="Employees sign in with the account their admin created, or with Google using the same email.">
       <form onSubmit={submit} className="animate-in">
         <AuthHeading eyebrow="Welcome back" title={<>Sign in to<br />TraceIQ</>} sub="Use your work email. Your role decides what you see after sign in." />
+        <GoogleButton onError={setError} />
         <div className="space-y-4">
           <FormError error={error} />
           <TextField label="Work email" icon={Mail} type="email" autoFocus required autoComplete="email" placeholder="you@company.com"

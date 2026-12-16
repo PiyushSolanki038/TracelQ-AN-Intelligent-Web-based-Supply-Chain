@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireRole, scopedLocation } from '../middleware/auth.js';
 import { audit } from '../utils/audit.js';
+import { notify } from '../utils/mail.js';
 import { nextCode } from '../utils/codes.js';
 import { httpError } from '../middleware/error.js';
 
@@ -168,6 +169,12 @@ r.patch('/:id/status', canManage, async (req, res, next) => {
       const u = await tx.shipment.update({ where: { id: s.id }, data: { status, ...extra } });
       await audit(tx, { userId: req.user.id, action: 'STATUS_CHANGE', entityType: 'Shipment', entityId: s.id, details: { from: s.status, to: status, note, discrepancy: extra.discrepancyNote } });
       return u;
+    });
+    if (status === 'DELAYED' || updated.discrepancyNote && status === 'DELIVERED') notify(req.user.companyId, ['WAREHOUSE_MANAGER', 'DISTRIBUTOR'], {
+      subject: status === 'DELAYED' ? `🚚 Shipment ${updated.shipmentCode} is delayed` : `📦 Shipment ${updated.shipmentCode} arrived short`,
+      title: status === 'DELAYED' ? `Shipment ${updated.shipmentCode} is delayed` : `Shipment ${updated.shipmentCode} arrived with a problem`,
+      intro: status === 'DELAYED' ? 'The shipment was marked as delayed. Inform the receiving site.' : 'Fewer units were received than were shipped.',
+      rows: [['Note', updated.discrepancyNote || note || '—']], path: `/shipments/${updated.id}`, label: 'Open shipment',
     });
     res.json(updated);
   } catch (e) { next(e); }

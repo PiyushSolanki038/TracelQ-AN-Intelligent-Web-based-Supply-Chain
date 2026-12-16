@@ -1,7 +1,7 @@
 // Per-role experience: navigation order, accent and copy
 export const ROLES = {
   ADMIN: { label: 'Administrator', short: 'Admin', color: '#db2777', tagline: 'Full network overview, users and audit.',
-    main: ['/', '/batches', '/shipments', '/trace', '/quality', '/defects', '/reports'] },
+    main: ['/', '/batches', '/shipments', '/trace', '/quality', '/defects', '/analytics'] },
   PRODUCTION_MANAGER: { label: 'Production Manager', short: 'Production', color: '#7c3aed', tagline: 'Create batches and get them released for shipping.',
     main: ['/', '/products', '/batches', '/shipments', '/trace'] },
   WAREHOUSE_MANAGER: { label: 'Warehouse Manager', short: 'Warehouse', color: '#2563eb', tagline: 'Receive, store and dispatch stock at your site.',
@@ -14,6 +14,6 @@ export const ROLES = {
 
 export const PAGES = {
   '/': 'Overview', '/products': 'Products', '/batches': 'Batches', '/shipments': 'Shipments', '/trace': 'Trace',
-  '/quality': 'Quality', '/defects': 'Recalls', '/reports': 'Reports', '/locations': 'Locations',
+  '/quality': 'Quality', '/defects': 'Recalls', '/reports': 'Reports', '/analytics': 'Analytics', '/locations': 'Locations',
   '/users': 'Users & roles', '/audit': 'Audit logs', '/settings': 'Settings',
 };

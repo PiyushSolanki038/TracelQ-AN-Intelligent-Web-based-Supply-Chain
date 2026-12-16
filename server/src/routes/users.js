@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin } from '../config/supabase.js';
 import { requireAuth, requireRole, invalidateUser } from '../middleware/auth.js';
 import { audit } from '../utils/audit.js';
+import { sendMail, layout, appUrl } from '../utils/mail.js';
 
 const r = Router();
 r.use(requireAuth, requireRole('ADMIN'));
@@ -39,6 +40,28 @@ r.post('/:id/reject', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Invite by email: no password needed. The person gets a link, sets a password
+// (or just uses "Continue with Google" with the same email).
+r.post('/invite', async (req, res, next) => {
+  try {
+    const body = z.object({ name: z.string().trim().min(2), email: z.string().trim().toLowerCase().email(), role: z.enum(roles), locationId: z.string().uuid().optional() }).parse(req.body);
+    const redirectTo = `${appUrl()}/reset-password`;
+    let link; let supabaseUserId;
+    const gen = await supabaseAdmin.auth.admin.generateLink({ type: 'invite', email: body.email, options: { redirectTo } });
+    if (gen.error) return res.status(400).json({ message: gen.error.message.toLowerCase().includes('already') ? 'This email already has a TraceIQ login' : gen.error.message });
+    link = gen.data.properties.action_link; supabaseUserId = gen.data.user.id;
+    const user = await req.db.user.create({ data: { name: body.name, email: body.email, role: body.role, locationId: body.locationId, supabaseUserId } });
+    await audit(req.db, { userId: req.user.id, action: 'INVITE', entityType: 'User', entityId: user.id, details: { role: user.role, email: user.email } });
+    const sent = await sendMail({ to: body.email, subject: `${req.user.name} invited you to ${req.user.company.name} on TraceIQ`, html: layout({
+      title: `Join ${req.user.company.name} on TraceIQ`,
+      intro: 'Click the button to accept and choose your password. Or open TraceIQ and use "Continue with Google" with this same email.',
+      rows: [['Role', body.role.replaceAll('_', ' ').toLowerCase()], ['Invited by', req.user.name]], button: { url: link, label: 'Accept invite' },
+    }) });
+    // If email is not set up yet, give the admin the link to share themselves
+    res.status(201).json({ user, emailed: !!sent.ok, inviteLink: sent.ok ? undefined : link });
+  } catch (e) { next(e); }
+});
+
 r.get('/', async (req, res) => {
   res.json(await req.db.user.findMany({ include: { location: true }, orderBy: { createdAt: 'desc' } }));
 });
@@ -54,6 +77,10 @@ r.post('/', async (req, res, next) => {
       data: { name: body.name, email: body.email, role: body.role, locationId: body.locationId, supabaseUserId: data.user.id },
     });
     await audit(req.db, { userId: req.user.id, action: 'CREATE', entityType: 'User', entityId: user.id, details: { role: user.role } });
+    sendMail({ to: user.email, subject: `You were added to ${req.user.company.name} on TraceIQ`, html: layout({
+      title: `Welcome to ${req.user.company.name}`, intro: `${req.user.name} added you to TraceIQ. Sign in with this email and the password they gave you (you can change it in Settings), or use "Continue with Google".`,
+      rows: [['Role', user.role.replaceAll('_', ' ').toLowerCase()], ['Email', user.email]], button: { url: `${appUrl()}/login`, label: 'Sign in' },
+    }) });
     res.status(201).json(user);
   } catch (e) { next(e); }
 });
