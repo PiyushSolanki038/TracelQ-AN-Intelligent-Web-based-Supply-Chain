@@ -10,7 +10,8 @@
     "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio",
     "db:demo": "node prisma/seed-demo.js",
-    "db:coords": "node prisma/set-demo-coords.js"
+    "db:coords": "node prisma/set-demo-coords.js",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -24,5 +25,8 @@
   "devDependencies": {
     "nodemon": "^3.1.7",
     "prisma": "^5.22.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
