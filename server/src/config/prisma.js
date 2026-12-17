@@ -7,7 +7,7 @@ export const prisma = new PrismaClient({ transactionOptions: { maxWait: 15000, t
    scoped(companyId) returns a Prisma client that automatically adds `companyId` to every
    read, write and filter on company-owned tables — so one company can never read or
    change another company's records, even if a route forgets to filter. */
-const SCOPED = new Set(['User', 'Product', 'Location', 'Batch', 'Shipment', 'DefectCase', 'AuditLog', 'Inspection', 'MovementEvent', 'BatchStock', 'Counter']);
+const SCOPED = new Set(['User', 'Product', 'Location', 'Batch', 'Shipment', 'DefectCase', 'AuditLog', 'Inspection', 'MovementEvent', 'BatchStock', 'Counter', 'BatchInput']);
 const WHERE_OPS = new Set(['findMany', 'findFirst', 'findFirstOrThrow', 'findUnique', 'findUniqueOrThrow', 'count', 'groupBy', 'aggregate', 'update', 'updateMany', 'delete', 'deleteMany']);
 const cache = new Map();
 

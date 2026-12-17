@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ClipboardCheck, ShieldAlert, PauseCircle, PlayCircle, ScanSearch, MapPin, Printer, PackageX, QrCode as QrCodeIcon } from 'lucide-react';
+import { ClipboardCheck, ShieldAlert, PauseCircle, PlayCircle, ScanSearch, MapPin, Printer, PackageX, QrCode as QrCodeIcon, Siren } from 'lucide-react';
 import { api, useApi } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { PageHeader, Badge, KV, Tabs, DataTable, PageLoader, EmptyState, CodeLink, Modal, ModalFooter, Field, FormError, fmtDate, fmtDateTime, fmtNum, useToast } from '@/components/ui';
 import { errMsg } from '@/lib/api';
 import { InspectionForm, DefectForm, ReasonModal } from '@/components/forms';
 import Timeline from '@/components/Timeline';
+import Genealogy from '@/components/Genealogy';
 
 export default function BatchDetails() {
   const { id } = useParams();
@@ -41,6 +42,7 @@ export default function BatchDetails() {
           <a href={`/p/${b.id}`} target="_blank" rel="noreferrer" className="btn-ghost"><QrCodeIcon size={14} />Public page</a>
           {b.status === 'ACTIVE' && hasRole('ADMIN', 'QUALITY_INSPECTOR', 'WAREHOUSE_MANAGER') && <button className="btn-ghost" onClick={() => setModal('hold')}><PauseCircle size={14} />Hold</button>}
           {b.status === 'ON_HOLD' && isQI && <button className="btn-ghost" onClick={() => setModal('release')}><PlayCircle size={14} />Release hold</button>}
+          {hasRole('ADMIN', 'QUALITY_INSPECTOR', 'PRODUCTION_MANAGER') && <Link to={`/recall-drill/${b.id}`} className="btn-ghost"><Siren size={14} />Mock recall</Link>}
           {isQI && <button className="btn-ghost" onClick={() => setModal('defect')}><ShieldAlert size={14} />Open defect</button>}
           {isQI && <button className="btn" onClick={() => setModal('inspect')}><ClipboardCheck size={14} />Inspect</button>}
         </>} />
@@ -91,12 +93,14 @@ export default function BatchDetails() {
 
       <Tabs value={tab} onChange={setTab} tabs={[
         { value: 'timeline', label: 'Timeline', count: timeline.length },
+        { value: 'family', label: 'Family tree', count: b.inputs.length + b.usedIn.length },
         { value: 'shipments', label: 'Shipments', count: b.shipmentItems.length },
         { value: 'inspections', label: 'Inspections', count: b.inspections.length },
         { value: 'defects', label: 'Defect cases', count: b.defectCases.length },
       ]} />
 
       {tab === 'timeline' && <div className="card"><Timeline items={timeline} /></div>}
+      {tab === 'family' && <Genealogy batch={b} reload={reload} />}
       {tab === 'shipments' && (
         <DataTable rows={b.shipmentItems} empty={<EmptyState title="No shipments yet" text="Shipments that include this batch will be listed here." />} columns={[
           { key: 'code', label: 'Shipment', render: (it) => <CodeLink to={`/shipments/${it.shipmentId}`}>{it.shipment.shipmentCode}</CodeLink> },

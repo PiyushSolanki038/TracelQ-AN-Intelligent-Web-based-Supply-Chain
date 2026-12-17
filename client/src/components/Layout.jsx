@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Search, Moon, Sun, LogOut, ChevronDown, Package, MapPin, Users, ScrollText, Settings, Boxes, Truck, ScanSearch, ClipboardCheck, ShieldAlert, FileBarChart, BarChart3 } from 'lucide-react';
+import { Search, Moon, Sun, LogOut, ChevronDown, Package, MapPin, Users, ScrollText, Settings, Boxes, Truck, ScanSearch, ClipboardCheck, ShieldAlert, FileBarChart, BarChart3, ScanLine } from 'lucide-react';
 import { ROLES, PAGES } from '@/lib/roles';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/lib/theme';
@@ -10,7 +10,7 @@ import Notifications from './Notifications';
 const ALL_MORE = {
   '/products': [Package, 'Catalogue & SKUs'], '/batches': [Boxes, 'All production batches'], '/shipments': [Truck, 'Movements between sites'],
   '/trace': [ScanSearch, 'Search a Batch ID'], '/quality': [ClipboardCheck, 'Inspection records'], '/defects': [ShieldAlert, 'Defect cases & recalls'],
-  '/reports': [FileBarChart, 'CSV, Excel & PDF exports'], '/analytics': [BarChart3, 'Trends, risk & insights'], '/locations': [MapPin, 'Factories, warehouses, DCs'],
+  '/reports': [FileBarChart, 'CSV, Excel & PDF exports'], '/analytics': [BarChart3, 'Trends, risk & insights'], '/scan': [ScanLine, 'Scan a batch with your phone'], '/locations': [MapPin, 'Factories, warehouses, DCs'],
   '/users': [Users, 'Access control', ['ADMIN']], '/audit': [ScrollText, 'Who changed what', ['ADMIN']], '/settings': [Settings, 'Profile & password'],
 };
 

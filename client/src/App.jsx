@@ -30,6 +30,8 @@ import Onboarding from './pages/Onboarding';
 import PublicTrace from './pages/PublicTrace';
 import Analytics from './pages/Analytics';
 import Privacy from './pages/Privacy';
+import RecallDrill from './pages/RecallDrill';
+import Scan from './pages/Scan';
 import WakeBanner from './components/WakeBanner';
 
 export default function App() {
@@ -63,6 +65,8 @@ export default function App() {
         <Route path="/defects/:id" element={<DefectDetails />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/analytics" element={<Analytics />} />
+        <Route path="/recall-drill/:id" element={<RecallDrill />} />
+        <Route path="/scan" element={<Scan />} />
         <Route path="/users" element={<ProtectedRoute roles={['ADMIN']}><Users /></ProtectedRoute>} />
         <Route path="/audit" element={<ProtectedRoute roles={['ADMIN']}><AuditLogs /></ProtectedRoute>} />
         <Route path="/settings" element={<Settings />} />

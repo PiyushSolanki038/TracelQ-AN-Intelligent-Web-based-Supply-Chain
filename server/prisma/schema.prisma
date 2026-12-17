@@ -91,6 +91,7 @@ model Company {
   movements     MovementEvent[]
   stock         BatchStock[]
   counters      Counter[]
+  batchInputs   BatchInput[]
 }
 
 model User {
@@ -187,6 +188,8 @@ model Batch {
   movements      MovementEvent[]
   inspections    Inspection[]
   defectCases    DefectCase[]
+  inputs         BatchInput[] @relation("BatchInputs") // raw-material batches used to make this batch
+  usedIn         BatchInput[] @relation("UsedIn")      // finished batches this batch went into
 
   @@unique([companyId, batchCode])
   @@index([status])
@@ -328,4 +331,21 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([timestamp])
+}
+
+// Batch genealogy: which input (raw material) batches were used to make a batch
+model BatchInput {
+  id           String   @id @default(uuid())
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  batchId      String
+  batch        Batch    @relation("BatchInputs", fields: [batchId], references: [id], onDelete: Cascade)
+  inputBatchId String
+  inputBatch   Batch    @relation("UsedIn", fields: [inputBatchId], references: [id], onDelete: Cascade)
+  quantity     Int?
+  createdAt    DateTime @default(now())
+
+  @@unique([batchId, inputBatchId])
+  @@index([inputBatchId])
+  @@index([companyId])
 }

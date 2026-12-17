@@ -15,6 +15,8 @@ const schema = z.object({
   expiryDate: z.coerce.date().optional(),
   manufacturedAtId: z.string().uuid(),
   notes: z.string().optional(),
+  // genealogy: raw-material / ingredient batches used to make this batch
+  inputs: z.array(z.object({ inputBatchId: z.string().uuid(), quantity: z.number().int().positive().optional() })).max(30).optional(),
 });
 
 r.get('/', async (req, res) => {
@@ -59,6 +61,8 @@ r.get('/:id', async (req, res, next) => {
         inspections: { orderBy: { inspectedAt: 'desc' }, include: { inspector: { select: { name: true } } } },
         shipmentItems: { include: { shipment: { include: { source: true, destination: true } } } },
         defectCases: true,
+        inputs: { include: { inputBatch: { select: { id: true, batchCode: true, status: true, product: { select: { name: true } } } } } },
+        usedIn: { include: { batch: { select: { id: true, batchCode: true, status: true, product: { select: { name: true } } } } } },
       },
     });
     const currentQuantity = b.stock.reduce((s, x) => s + x.quantity, 0);
@@ -69,7 +73,7 @@ r.get('/:id', async (req, res, next) => {
 // Create batch = new code + stock at factory + CREATED movement + audit, all atomic
 r.post('/', requireRole('ADMIN', 'PRODUCTION_MANAGER'), async (req, res, next) => {
   try {
-    const data = schema.parse(req.body);
+    const { inputs = [], ...data } = schema.parse(req.body);
 
     const batch = await req.db.$transaction(async (tx) => {
       const product = await tx.product.findUnique({ where: { id: data.productId } });
@@ -84,11 +88,46 @@ r.post('/', requireRole('ADMIN', 'PRODUCTION_MANAGER'), async (req, res, next) =
       await tx.movementEvent.create({
         data: { batchId: b.id, eventType: 'CREATED', toLocationId: loc.id, quantity: data.quantity, userId: req.user.id, note: `Batch created at ${loc.name}` },
       });
-      await audit(tx, { userId: req.user.id, action: 'CREATE', entityType: 'Batch', entityId: b.id, details: { batchCode, quantity: data.quantity } });
+      for (const i of inputs) {
+        const src = await tx.batch.findUnique({ where: { id: i.inputBatchId } });
+        if (!src) throw httpError(400, 'An input batch does not exist');
+        await tx.batchInput.create({ data: { batchId: b.id, inputBatchId: i.inputBatchId, quantity: i.quantity } });
+      }
+      await audit(tx, { userId: req.user.id, action: 'CREATE', entityType: 'Batch', entityId: b.id, details: { batchCode, quantity: data.quantity, inputs: inputs.length } });
       return b;
     });
 
     res.status(201).json(batch);
+  } catch (e) { next(e); }
+});
+
+// Link an input (raw material) batch to an existing batch
+r.post('/:id/inputs', requireRole('ADMIN', 'PRODUCTION_MANAGER'), async (req, res, next) => {
+  try {
+    const body = z.object({ inputBatchId: z.string().uuid(), quantity: z.number().int().positive().optional() }).parse(req.body);
+    if (body.inputBatchId === req.params.id) throw httpError(400, 'A batch cannot be its own input');
+    const [b, src] = await Promise.all([req.db.batch.findUnique({ where: { id: req.params.id } }), req.db.batch.findUnique({ where: { id: body.inputBatchId } })]);
+    if (!b || !src) throw httpError(404, 'Batch not found');
+    // no loops: the input must not already be made from this batch
+    const seen = new Set([b.id]); let frontier = [b.id];
+    while (frontier.length) {
+      const next = await req.db.batchInput.findMany({ where: { inputBatchId: { in: frontier } }, select: { batchId: true } });
+      frontier = next.map((n) => n.batchId).filter((x) => !seen.has(x)); frontier.forEach((x) => seen.add(x));
+      if (seen.has(src.id)) throw httpError(400, 'That would create a loop in the batch family tree');
+    }
+    const link = await req.db.batchInput.create({ data: { batchId: b.id, inputBatchId: src.id, quantity: body.quantity } });
+    await audit(req.db, { userId: req.user.id, action: 'LINK_INPUT', entityType: 'Batch', entityId: b.id, details: { input: src.batchCode, quantity: body.quantity } });
+    res.status(201).json(link);
+  } catch (e) {
+    if (e.code === 'P2002') return next(httpError(400, 'This input is already linked'));
+    next(e);
+  }
+});
+
+r.delete('/:id/inputs/:linkId', requireRole('ADMIN', 'PRODUCTION_MANAGER'), async (req, res, next) => {
+  try {
+    await req.db.batchInput.deleteMany({ where: { id: req.params.linkId, batchId: req.params.id } });
+    res.json({ ok: true });
   } catch (e) { next(e); }
 });
 

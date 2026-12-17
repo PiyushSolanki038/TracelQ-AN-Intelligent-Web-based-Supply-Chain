@@ -17,6 +17,7 @@ import searchRoutes from './routes/search.js';
 import notificationRoutes from './routes/notifications.js';
 import publicRoutes from './routes/public.js';
 import analyticsRoutes from './routes/analytics.js';
+import recallRoutes from './routes/recall.js';
 import { errorHandler } from './middleware/error.js';
 
 const app = express();
@@ -41,6 +42,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/recall', recallRoutes);
 
 app.use(errorHandler);
 
