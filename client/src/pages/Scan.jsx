@@ -21,6 +21,8 @@ export default function Scan() {
     handled.current = true;
     setStatus('looking');
     try {
+      try { await scanner.current?.stop(); } catch { /* not running */ }
+      scanner.current = null;
       const id = text.match(UUID)?.[0]; // QR code holds the public link with the batch id
       if (id) return nav(`/batches/${id}`);
       const { data } = await api.get(`/batches/code/${encodeURIComponent(text.trim().toUpperCase())}`); // barcode holds the batch code
@@ -45,7 +47,11 @@ export default function Scan() {
         setError(String(e?.message || e).toLowerCase().includes('permission') ? 'Camera permission was blocked. Allow camera access in your browser settings, or type the Batch ID below.' : 'Could not start the camera on this device. Type the Batch ID below instead.');
       }
     })();
-    return () => { stopped = true; scanner.current?.stop().catch(() => {}); };
+    return () => {
+      stopped = true;
+      // stop() throws (not just rejects) if the camera never started — never let that crash the app
+      try { const p = scanner.current?.stop(); p?.catch?.(() => {}); } catch { /* camera was not running */ }
+    };
   }, []); // eslint-disable-line
 
   return (
