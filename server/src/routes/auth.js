@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma, scoped } from '../config/prisma.js';
 import { supabaseAdmin } from '../config/supabase.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, invalidateUser } from '../middleware/auth.js';
 import { audit } from '../utils/audit.js';
 import { sendMail, layout, appUrl } from '../utils/mail.js';
 
@@ -104,6 +104,7 @@ r.post('/onboarding', async (req, res, next) => {
       if (existing.supabaseUserId === su.id) return res.json({ ok: true });
       // Invited earlier with the same email: link this Google login to that profile
       await prisma.user.update({ where: { id: existing.id }, data: { supabaseUserId: su.id } });
+      invalidateUser(su.id);
       return res.json({ ok: true, joined: true });
     }
 
@@ -117,6 +118,7 @@ r.post('/onboarding', async (req, res, next) => {
       include: { users: true },
     });
     await audit(scoped(company.id), { userId: company.users[0].id, action: 'CREATE', entityType: 'Company', entityId: company.id, details: { name: company.name, via: 'google' } });
+    invalidateUser(su.id); // forget the cached 'not registered' answer
     welcome(email, body.name, company.name);
     res.status(201).json({ ok: true });
   } catch (e) { next(e); }
